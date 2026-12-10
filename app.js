@@ -10,18 +10,26 @@ require('dotenv').config();
 const { typeDefs } = require('./graphql/typeDefs');
 const { resolvers } = require('./graphql/resolvers');
 const { buildContext } = require('./graphql/context');
+const { getUserFromAuthHeader } = require('./lib/auth');
 
 async function createApp() {
     const app = express();
     const httpServer = http.createServer(app);
     const origin = process.env.FRONTEND_URL || '*';
 
-    // Realtime events (pushed from resolvers via context.io)
+    // Realtime events (pushed from resolvers via context.io).
+    // Clients send their Supabase access token as `auth.token`; signed-in sockets join
+    // `user:<id>` so notifications only reach their owner.
     const io = new Server(httpServer, { cors: { origin, methods: ['GET', 'POST'] } });
     app.set('io', io);
+    io.use(async (socket, next) => {
+        const token = socket.handshake.auth?.token;
+        socket.data.user = token ? await getUserFromAuthHeader(`Bearer ${token}`) : null;
+        next();
+    });
     io.on('connection', (socket) => {
-        console.log('Client connected:', socket.id);
-        socket.on('disconnect', () => console.log('Client disconnected:', socket.id));
+        if (socket.data.user) socket.join(`user:${socket.data.user.id}`);
+        socket.on('disconnect', () => { });
     });
 
     const apollo = new ApolloServer({
@@ -39,7 +47,7 @@ async function createApp() {
 
     app.use('/graphql', express.json(), expressMiddleware(apollo, { context: buildContext }));
 
-    return { app, httpServer, apollo };
+    return { app, httpServer, apollo, io };
 }
 
 module.exports = { createApp };

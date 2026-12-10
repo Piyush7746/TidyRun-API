@@ -7,7 +7,7 @@ const createMockChain = (data = null, error = null) => {
     const chain = {
         then: (resolve) => Promise.resolve({ data, error }).then(resolve),
     };
-    ['select', 'insert', 'update', 'delete', 'upsert', 'eq', 'neq', 'in', 'order', 'limit', 'range']
+    ['select', 'insert', 'update', 'delete', 'upsert', 'eq', 'neq', 'in', 'is', 'gte', 'lte', 'order', 'limit', 'range']
         .forEach((m) => { chain[m] = vi.fn(() => chain); });
     chain.single = vi.fn(() => chain);
     chain.maybeSingle = vi.fn(() => chain);
@@ -21,9 +21,9 @@ const mockSupabaseClient = {
         signUp: vi.fn(),
         signInWithPassword: vi.fn(),
         getUser: vi.fn().mockResolvedValue({ data: { user: TEST_USER }, error: null }),
+        admin: { getUserById: vi.fn().mockResolvedValue({ data: { user: TEST_USER }, error: null }) },
     },
 };
 
 global.__TEST_USER__ = TEST_USER;
 global.__SUPABASE_MOCK__ = mockSupabaseClient;
-
