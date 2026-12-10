@@ -60,3 +60,17 @@ if the DB can't be read), the care-plan discount from the user's profile, and pr
 
 Payments are mocked (only the card's last 4 digits are stored), care-plan billing doesn't charge, and `completeBooking` is exposed to
 customers so the demo flow can finish a job. Before launch: Stripe/PayPal, Stripe Billing for plans, and move `completeBooking` to a crew/admin role.
+
+## Deployment (Vercel)
+
+Production: https://tidyrun-api.vercel.app (GraphQL at `/graphql`).
+
+- `api/index.js` runs the Express app as a Vercel function; `vercel.json` routes every path to it.
+- Socket.IO and the in-process reminder timer only run with `npm run dev` / `npm start`.
+  On Vercel, a daily Vercel Cron calls `GET /cron/reminders` (12:30 UTC = 9:00 St. John's),
+  authenticated with `CRON_SECRET`.
+- Production env vars: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
+  `FRONTEND_URL` (comma-separated allowed sites), `CRON_SECRET`, `DISABLE_REMINDER_JOB=true`.
+- Deploy: `npx vercel deploy --prod`. Auth redirect URLs live in `supabase/config.toml`
+  (`supabase config push`).
+

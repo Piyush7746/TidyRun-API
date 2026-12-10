@@ -101,3 +101,10 @@ describe('GraphQL API', () => {
     });
 });
 
+
+describe('cron endpoint', () => {
+    it('rejects calls without the cron secret', async () => {
+        const res = await request(app).get('/cron/reminders');
+        expect(res.status).toBe(401);
+    });
+});
